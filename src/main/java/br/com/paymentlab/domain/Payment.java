@@ -15,9 +15,17 @@ public class Payment {
         this.status = PaymentStatus.PROCESSING;
     }
 
-    public void approve() {
+    public void markAsPendingConfirmation(){
         if (status != PaymentStatus.PROCESSING) {
             throw new IllegalStateException("Status not PROCESSING");
+        }
+
+        this.status = PaymentStatus.PENDING_CONFIRMATION;
+    }
+
+    public void approve() {
+        if (status != PaymentStatus.PROCESSING && status != PaymentStatus.PENDING_CONFIRMATION) {
+            throw new IllegalStateException("Cannot approve payment in status " + status);
         }
 
         this.status = PaymentStatus.APPROVED;
