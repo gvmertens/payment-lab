@@ -25,6 +25,12 @@
             <version>1.18.48</version>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.15</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
