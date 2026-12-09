@@ -47,6 +47,43 @@ class PaymentTest {
     }
 
     @Test
+    void shouldRejectWhenPaymentIsProcessing(){
+        Payment payment = new Payment();
+        payment.startProcessing();
+        payment.reject();
+        assertEquals(PaymentStatus.REJECTED, payment.getStatus());
+    }
+
+    @Test
+    void shouldRejectWhenPaymentIsPendingConfirmation(){
+        Payment payment = new Payment();
+        payment.startProcessing();
+        payment.markAsPendingConfirmation();
+        payment.reject();
+        assertEquals(PaymentStatus.REJECTED, payment.getStatus());
+    }
+
+    @Test
+    void shouldRejectApprovingARejectedPayment() {
+        Payment payment = new Payment();
+        payment.startProcessing();
+        payment.reject();
+
+        assertThrows(IllegalStateException.class, payment::approve);
+        assertEquals(PaymentStatus.REJECTED, payment.getStatus());
+    }
+
+    @Test
+    void shouldRejectStartingARejectedPayment() {
+        Payment payment = new Payment();
+        payment.startProcessing();
+        payment.reject();
+
+        assertThrows(IllegalStateException.class, payment::startProcessing);
+        assertEquals(PaymentStatus.REJECTED, payment.getStatus());
+    }
+
+    @Test
     void shouldApproveWhenPaymentIsPendingConfirmation(){
         Payment payment = new Payment();
         payment.startProcessing();

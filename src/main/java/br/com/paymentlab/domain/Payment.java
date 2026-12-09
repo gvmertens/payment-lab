@@ -2,7 +2,12 @@ package br.com.paymentlab.domain;
 
 import lombok.Getter;
 
+import java.util.UUID;
+
 public class Payment {
+
+    @Getter
+    private final UUID id = UUID.randomUUID();
 
     @Getter
     private PaymentStatus status = PaymentStatus.PENDING;
@@ -29,5 +34,13 @@ public class Payment {
         }
 
         this.status = PaymentStatus.APPROVED;
+    }
+
+    public void reject() {
+        if (status != PaymentStatus.PROCESSING && status != PaymentStatus.PENDING_CONFIRMATION) {
+            throw new IllegalStateException("Cannot reject payment in status " + status);
+        }
+
+        this.status = PaymentStatus.REJECTED;
     }
 }
