@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: payment_lab
+      POSTGRES_USER: payment_lab
+      POSTGRES_PASSWORD: payment_lab
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/01-create-payments.sql:/docker-entrypoint-initdb.d/01-create-payments.sql:ro
+
+volumes:
+  postgres_data:
