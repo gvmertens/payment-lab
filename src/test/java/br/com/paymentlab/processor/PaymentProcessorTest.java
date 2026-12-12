@@ -58,6 +58,16 @@ public class PaymentProcessorTest {
         assertEquals(1, gateway.chargeCalls);
     }
 
+    @Test
+    void shouldRestorePaymentWithItsOriginalIdAndStatus() {
+        UUID originalId = UUID.randomUUID();
+
+        Payment restored = Payment.restore(originalId, PaymentStatus.PENDING_CONFIRMATION);
+
+        assertEquals(originalId, restored.getId());
+        assertEquals(PaymentStatus.PENDING_CONFIRMATION, restored.getStatus());
+    }
+
     private static final class TimeoutAfterChargeGateway implements PaymentGateway {
         private final Map<UUID, PaymentStatus> statuses = new HashMap<>();
         private int chargeCalls;

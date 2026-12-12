@@ -1,5 +1,7 @@
 package br.com.paymentlab.persistence;
 
+import br.com.paymentlab.domain.Payment;
+import br.com.paymentlab.domain.PaymentStatus;
 import org.junit.jupiter.api.Test;
 import org.postgresql.ds.PGSimpleDataSource;
 
@@ -80,6 +82,52 @@ class JdbcPaymentRepositoryTest {
                 assertEquals(firstId, secondId);
                 assertEquals(1L, countPaymentsByKey(dataSource, key));
             }
+        } finally {
+            deletePaymentByKey(dataSource, key);
+        }
+    }
+
+    @Test
+    void shouldReturnTheSamePaymentForIdSearch() throws Exception {
+        var dataSource = createDataSource();
+        var firstRepository = new JdbcPaymentRepository(dataSource);
+        var secondRepository = new JdbcPaymentRepository(dataSource);
+        String key = "jdbc-test-" + UUID.randomUUID();
+
+        try {
+            UUID paymentId = firstRepository.createOrGetPaymentId(key, new BigDecimal("100.00"));
+            try (var connection = dataSource.getConnection();
+                 var statement = connection.prepareStatement(
+                         "UPDATE payments SET status = ? WHERE id = ?")) {
+                statement.setString(1, PaymentStatus.PENDING_CONFIRMATION.name());
+                statement.setObject(2, paymentId);
+                assertEquals(1, statement.executeUpdate());
+            }
+
+            Payment restored = secondRepository.findById(paymentId)
+                    .orElseThrow(() -> new AssertionError("Expected to find payment " + paymentId));
+
+            assertEquals(paymentId, restored.getId());
+            assertEquals(PaymentStatus.PENDING_CONFIRMATION, restored.getStatus());
+
+        } finally {
+            deletePaymentByKey(dataSource, key);
+        }
+    }
+
+    @Test
+    void shouldReturnTrueWhenUpdatingPaymentFromPendingToProcessing() throws Exception {
+        var dataSource = createDataSource();
+        var repository = new JdbcPaymentRepository(dataSource);
+        String key = "jdbc-test-" + UUID.randomUUID();
+
+        try {
+            UUID paymentId = repository.createOrGetPaymentId(key, new BigDecimal("100.00"));
+            assertTrue(repository.updateStatus(paymentId, PaymentStatus.PENDING, PaymentStatus.PROCESSING));
+            assertFalse(repository.updateStatus(paymentId, PaymentStatus.PENDING, PaymentStatus.PENDING_CONFIRMATION));
+            Payment restored = repository.findById(paymentId)
+                    .orElseThrow(() -> new AssertionError("Expected to find payment " + paymentId));
+            assertEquals(PaymentStatus.PROCESSING, restored.getStatus());
         } finally {
             deletePaymentByKey(dataSource, key);
         }

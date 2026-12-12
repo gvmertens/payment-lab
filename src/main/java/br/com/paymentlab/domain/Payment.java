@@ -2,15 +2,25 @@ package br.com.paymentlab.domain;
 
 import lombok.Getter;
 
+import java.util.Objects;
 import java.util.UUID;
 
 public class Payment {
 
     @Getter
-    private final UUID id = UUID.randomUUID();
+    private final UUID id;
 
     @Getter
-    private PaymentStatus status = PaymentStatus.PENDING;
+    private PaymentStatus status;
+
+    public Payment() {
+        this(UUID.randomUUID(), PaymentStatus.PENDING);
+    }
+
+    private Payment(UUID id, PaymentStatus status) {
+        this.id = Objects.requireNonNull(id, "Payment id is required");
+        this.status = Objects.requireNonNull(status, "Payment status is required");
+    }
 
     public void startProcessing() {
         if (status != PaymentStatus.PENDING) {
@@ -20,7 +30,7 @@ public class Payment {
         this.status = PaymentStatus.PROCESSING;
     }
 
-    public void markAsPendingConfirmation(){
+    public void markAsPendingConfirmation() {
         if (status != PaymentStatus.PROCESSING) {
             throw new IllegalStateException("Status not PROCESSING");
         }
@@ -42,5 +52,9 @@ public class Payment {
         }
 
         this.status = PaymentStatus.REJECTED;
+    }
+
+    public static Payment restore(UUID originalId, PaymentStatus paymentStatus) {
+        return new Payment(originalId, paymentStatus);
     }
 }
