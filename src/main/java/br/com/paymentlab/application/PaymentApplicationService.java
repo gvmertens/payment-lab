@@ -14,6 +14,8 @@ import java.util.UUID;
 
 public final class PaymentApplicationService {
 
+    private static final System.Logger LOG = System.getLogger(PaymentApplicationService.class.getName());
+
     private final JdbcPaymentRepository repository;
     private final PaymentProcessor processor;
     private final Clock clock;
@@ -64,9 +66,16 @@ public final class PaymentApplicationService {
 
         processor.reconcile(payment);
 
-        if (payment.getStatus() != PaymentStatus.PENDING_CONFIRMATION) {
-            repository.updateStatus(
-                    id, PaymentStatus.PENDING_CONFIRMATION, payment.getStatus());
+        PaymentStatus reconciledStatus = payment.getStatus();
+        if (reconciledStatus != PaymentStatus.PENDING_CONFIRMATION) {
+            boolean updated = repository.updateStatus(
+                    id, PaymentStatus.PENDING_CONFIRMATION, reconciledStatus);
+
+            if (updated) {
+                LOG.log(System.Logger.Level.INFO, "payment_reconciled paymentId={0} status={1}",
+                        id, reconciledStatus);
+            }
+
             return loadPayment(id);
         }
 

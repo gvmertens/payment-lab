@@ -9,6 +9,8 @@ import java.util.function.Consumer;
 
 public final class OutboxPublisher {
 
+    private static final System.Logger LOG = System.getLogger(OutboxPublisher.class.getName());
+
     private static final String SELECT_PENDING = """
             SELECT id, payment_id, event_type
             FROM payment_outbox
@@ -37,24 +39,31 @@ public final class OutboxPublisher {
         }
 
         for (OutboxEvent event : findPending(batchSize)) {
-            send.accept(event);
-            markPublished(event.id());
+            LOG.log(System.Logger.Level.INFO, "outbox_publish_attempt paymentId={0} eventId={1}",
+                    event.paymentId(), event.id());
+            try {
+                send.accept(event);
+                markPublished(event.id());
+                LOG.log(System.Logger.Level.INFO, "outbox_published paymentId={0} eventId={1}",
+                        event.paymentId(), event.id());
+            } catch (SQLException | RuntimeException e) {
+                LOG.log(System.Logger.Level.WARNING,
+                        "outbox_publish_failed paymentId=" + event.paymentId()
+                                + " eventId=" + event.id(), e);
+                throw e;
+            }
         }
     }
 
     private List<OutboxEvent> findPending(int batchSize) throws SQLException {
         var events = new ArrayList<OutboxEvent>();
 
-        try (var connection = dataSource.getConnection();
-             var statement = connection.prepareStatement(SELECT_PENDING)) {
+        try (var connection = dataSource.getConnection(); var statement = connection.prepareStatement(SELECT_PENDING)) {
             statement.setInt(1, batchSize);
 
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
-                    events.add(new OutboxEvent(
-                            rows.getObject("id", UUID.class),
-                            rows.getObject("payment_id", UUID.class),
-                            rows.getString("event_type")));
+                    events.add(new OutboxEvent(rows.getObject("id", UUID.class), rows.getObject("payment_id", UUID.class), rows.getString("event_type")));
                 }
             }
         }
@@ -63,8 +72,7 @@ public final class OutboxPublisher {
     }
 
     private void markPublished(UUID eventId) throws SQLException {
-        try (var connection = dataSource.getConnection();
-             var statement = connection.prepareStatement(MARK_PUBLISHED)) {
+        try (var connection = dataSource.getConnection(); var statement = connection.prepareStatement(MARK_PUBLISHED)) {
             statement.setObject(1, eventId);
             statement.executeUpdate();
         }
