@@ -20,6 +20,13 @@ public final class IncidentDiagnosisDemo {
                 "consumer_duplicate_ignored paymentId=89f9a532 eventId=a0511c34",
                 "outbox_published paymentId=89f9a532 eventId=a0511c34");
 
+        var incomplete = logs.subList(0, 4);
+
+        System.out.println(IncidentEvidence.linesFor(logs, "outbox_publish_attempt"));
+        System.out.println(IncidentEvidence.linesFor(incomplete, "outbox_publish_attempt"));
+        System.out.println(IncidentEvidence.linesFor(logs, "consumer_duplicate_ignored"));
+        System.out.println(IncidentEvidence.linesFor(incomplete, "consumer_duplicate_ignored"));
+
         String incidentQuestion = "O consumidor registrou a aprovação? "
                 + "O que falhou na primeira tentativa e por que a segunda "
                 + "não registrou outra aprovação?";
