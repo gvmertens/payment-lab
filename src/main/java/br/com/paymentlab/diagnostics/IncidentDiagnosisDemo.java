@@ -20,6 +20,18 @@ public final class IncidentDiagnosisDemo {
                 "consumer_duplicate_ignored paymentId=89f9a532 eventId=a0511c34",
                 "outbox_published paymentId=89f9a532 eventId=a0511c34");
 
+        String eventId = "a0511c34";
+
+        for (var history : List.of(logs, logs.subList(0, 4))) {
+            var attempts = IncidentEvidence.publicationAttemptsFor(history, eventId);
+
+            String conclusion = attempts.size() >= 2
+                    ? "Reenvio observado nas linhas " + attempts
+                    : "Reenvio sem confirmação. Tentativas observadas: " + attempts;
+
+            System.out.println(conclusion);
+        }
+
         var incomplete = logs.subList(0, 4);
 
         System.out.println(IncidentEvidence.linesFor(logs, "outbox_publish_attempt"));

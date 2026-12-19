@@ -20,4 +20,13 @@ public final class IncidentEvidence {
 
         return List.copyOf(lines);
     }
+
+    public static List<Integer> publicationAttemptsFor(List<String> logs, String eventId) {
+        String eventField = "eventId=" + eventId;
+
+        return linesFor(logs, "outbox_publish_attempt").stream()
+                .filter(line -> List.of(logs.get(line - 1).strip().split("\\s+"))
+                        .contains(eventField))
+                .toList();
+    }
 }
