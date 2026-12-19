@@ -65,6 +65,33 @@ public final class IncidentDiagnosisService {
         return prompt.toString();
     }
 
+    public Diagnosis diagnosePublicationRetry(String eventId, List<String> logs) {
+        List<Integer> attempts = IncidentEvidence.publicationAttemptsFor(logs, eventId);
+
+        if (attempts.size() >= 2) {
+            String conclusion = "Foram observadas " + attempts.size()
+                    + " tentativas de publicação para o mesmo evento " + eventId + ".";
+
+            return new Diagnosis(
+                    conclusion,
+                    List.of(new Finding(conclusion, attempts)),
+                    List.of());
+        }
+
+        String observation = attempts.isEmpty()
+                ? "Nenhuma tentativa de publicação foi observada para o evento " + eventId + "."
+                : "Foi observada uma tentativa de publicação para o evento " + eventId + ".";
+
+        List<Finding> findings = attempts.isEmpty()
+                ? List.of()
+                : List.of(new Finding(observation, attempts));
+
+        return new Diagnosis(
+                "Reenvio sem confirmação. " + observation,
+                findings,
+                List.of("Falta o registro de outra tentativa de publicação com o mesmo eventId."));
+    }
+
     @FunctionalInterface
     public interface DiagnosisModel {
         Diagnosis generate(String prompt);
