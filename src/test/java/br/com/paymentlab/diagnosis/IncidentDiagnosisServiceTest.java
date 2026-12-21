@@ -5,8 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class IncidentDiagnosisServiceTest {
 
@@ -29,5 +28,61 @@ public class IncidentDiagnosisServiceTest {
                 () -> service.diagnose("O evento foi reenviado?", logs));
 
         assertEquals("Invalid evidence line: 5", error.getMessage());
+    }
+
+    @Test
+    void shouldNotCountAttemptsForDifferentEventsAsRetry() {
+        var service = new IncidentDiagnosisService(prompt -> {
+            throw new AssertionError("Retry diagnosis should use the logs directly");
+        });
+
+        var logs = List.of(
+                "outbox_publish_attempt paymentId=p1 eventId=e1",
+                "outbox_publish_attempt paymentId=p1 eventId=e2");
+
+        var diagnosis = service.diagnosePublicationRetry("e1", logs);
+
+        assertEquals(List.of(1), diagnosis.findings().getFirst().lines());
+        assertEquals(1, diagnosis.findings().size());
+        assertFalse(diagnosis.unknowns().isEmpty());
+    }
+
+    @Test
+    void shouldLeaveRetryUnconfirmedWhenHistoryIsEmpty() {
+        var diagnosis = serviceWithoutModel().diagnosePublicationRetry("e1", List.of());
+
+        assertTrue(diagnosis.findings().isEmpty());
+        assertFalse(diagnosis.unknowns().isEmpty());
+    }
+
+    @Test
+    void shouldMatchTheExactEventId() {
+        var logs = List.of(
+                "outbox_publish_attempt paymentId=p1 eventId=e1",
+                "outbox_publish_attempt paymentId=p1 eventId=e10");
+
+        var diagnosis = serviceWithoutModel().diagnosePublicationRetry("e1", logs);
+
+        assertEquals(List.of(1), diagnosis.findings().getFirst().lines());
+        assertFalse(diagnosis.unknowns().isEmpty());
+    }
+
+    @Test
+    void shouldConfirmRetryWhenAttemptsAreInterleaved() {
+        var logs = List.of(
+                "outbox_publish_attempt paymentId=p1 eventId=e1",
+                "outbox_publish_attempt paymentId=p1 eventId=e2",
+                "outbox_publish_attempt paymentId=p1 eventId=e1");
+
+        var diagnosis = serviceWithoutModel().diagnosePublicationRetry("e1", logs);
+
+        assertEquals(List.of(1, 3), diagnosis.findings().getFirst().lines());
+        assertTrue(diagnosis.unknowns().isEmpty());
+    }
+
+    private static IncidentDiagnosisService serviceWithoutModel() {
+        return new IncidentDiagnosisService(prompt -> {
+            throw new AssertionError("Retry diagnosis should use the logs directly");
+        });
     }
 }

@@ -43,5 +43,29 @@ public final class IncidentDiagnosisDemo {
         System.out.println("\nPossível cobrança duplicada");
         System.out.println(service.diagnose(
                 "O cliente foi cobrado duas vezes? Qual evidência falta?", logs));
+
+        System.out.println("\nCaso 8 — Reenvio com resultado desconhecido");
+        System.out.println(service.diagnose(
+                "Houve reenvio do evento e qual foi o resultado da segunda tentativa?",
+                List.of(
+                        "outbox_publish_attempt paymentId=p1 eventId=e1",
+                        "outbox_publish_failed paymentId=p1 eventId=e1",
+                        "outbox_publish_attempt paymentId=p1 eventId=e1")));
+
+        System.out.println("\nCaso 9 — Publicação confirmada");
+        System.out.println(service.diagnose(
+                "A publicação foi confirmada? O consumidor registrou a aprovação?",
+                List.of(
+                        "outbox_publish_attempt paymentId=p1 eventId=e1",
+                        "outbox_published paymentId=p1 eventId=e1")));
+
+        System.out.println("\nCaso 10 — Histórico com dois pagamentos");
+        System.out.println(service.diagnose(
+                "O consumidor registrou a aprovação do pagamento p2?",
+                List.of(
+                        "payment_reconciled paymentId=p1 status=APPROVED",
+                        "consumer_approval_recorded paymentId=p1 eventId=e1",
+                        "payment_reconciled paymentId=p2 status=APPROVED",
+                        "outbox_published paymentId=p2 eventId=e2")));
     }
 }
